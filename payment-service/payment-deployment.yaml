@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: payment-service
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: payment-service
+
+  template:
+    metadata:
+      labels:
+        app: payment-service
+
+    spec:
+      containers:
+
+        - name: payment-service
+
+          image: payment-service:latest
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8085
+
+          env:
+
+            - name: MONGODB_URI
+              value: mongodb://mongodb:27017/payments
+
+
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+
+
+            - name: KAFKA_CREATE_PAYMENT_TOPIC
+              value: create-payment-events
+
+
+            - name: ORDER_SERVICE_URL
+              value: http://order-service:8082/shop
+
+
+            - name: RANDOM_API_URL
+              value: https://www.randomnumberapi.com/api/v1.0/random
+
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+
+            initialDelaySeconds: 45
+            periodSeconds: 10
+            failureThreshold: 40
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+
+            initialDelaySeconds: 40
+            periodSeconds: 20
+            failureThreshold: 5
+
+          resources:
+
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+
+            limits:
+              memory: "1024Mi"
+              cpu: "500m"
