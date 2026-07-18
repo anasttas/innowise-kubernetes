@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: auth-service
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: auth-service
+
+  template:
+    metadata:
+      labels:
+        app: auth-service
+
+    spec:
+      containers:
+        - name: auth-service
+          image: auth-service:latest
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8081
+
+          env:
+            - name: DB_HOST
+              value: auth-db
+
+            - name: DB_PORT
+              value: "5432"
+
+            - name: DB_NAME
+              value: auth_db
+
+            - name: DB_USERNAME
+              value: auth_service_app
+
+            - name: DB_PASSWORD
+              value: auth_password
+
+            - name: JWT_ACCESS_SECRET
+              value: dGhpcyBpcyBteSBzZWN1cmUga2V5IGFuZCB5b3UgY2Fubm90IGhhY2sgaXQ=
+
+            - name: JWT_REFRESH_SECRET
+              value: UwRlIJlwTgQfEiUkseywyBUswXAH6HRuJpKGHhIl4c4pcFJgbxFloKijQo6rOvkO
+
+            - name: JWT_ACCESS_EXPIRATION
+              value: "1800000"
+
+            - name: JWT_REFRESH_EXPIRATION
+              value: "2592000000"
+
+            - name: USER_SERVICE_URL
+              value: http://user-service:8080/shop
+
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 45
+            periodSeconds: 10
+            failureThreshold: 40
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 40
+            periodSeconds: 20
+            failureThreshold: 5
+
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1024Mi"
+              cpu: "500m"

@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: api-gateway
+
+
+spec:
+  replicas: 1
+
+
+  selector:
+    matchLabels:
+      app: api-gateway
+
+
+  template:
+
+    metadata:
+      labels:
+        app: api-gateway
+
+
+    spec:
+
+      containers:
+
+        - name: api-gateway
+
+          image: api-gateway:latest
+          imagePullPolicy: Never
+
+
+          ports:
+
+            - containerPort: 8083
+
+
+
+          env:
+
+            - name: JWT_SECRET_KEY
+              value: dGhpcyBpcyBteSBzZWN1cmUga2V5IGFuZCB5b3UgY2Fubm90IGhhY2sgaXQ=
+
+
+            - name: AUTH_SERVICE_URL
+              value: http://auth-service:8081
+
+
+            - name: USER_SERVICE_URL
+              value: http://user-service:8080
+
+
+            - name: ORDER_SERVICE_URL
+              value: http://order-service:8082
+
+
+            - name: PAYMENT_SERVICE_URL
+              value: http://payment-service:8085
+
+
+
+          startupProbe:
+
+            httpGet:
+              path: /actuator/health
+              port: 8083
+
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            failureThreshold: 30
+
+
+
+          readinessProbe:
+
+            httpGet:
+              path: /actuator/health
+              port: 8083
+
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 6
+
+
+
+          livenessProbe:
+
+            httpGet:
+              path: /actuator/health
+              port: 8083
+
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 5
+
+
+
+          resources:
+
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+
+            limits:
+              memory: "1024Mi"
+              cpu: "500m"
